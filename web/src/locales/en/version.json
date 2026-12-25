@@ -1,0 +1,12 @@
+{
+  "title": "New version of {{name}}",
+  "hint": "Choose the new file. The old one stays in the history, and the part keeps its place.",
+  "choose": "Choose the new file",
+  "which": "This file holds several parts. Which one is it?",
+  "old": "Size now",
+  "new": "New size",
+  "ask": "Does it have to be printed again?",
+  "reprint": "Yes, print it again",
+  "keep": "No, keep my progress",
+  "use": "Use this version"
+}

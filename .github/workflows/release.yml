@@ -1,0 +1,109 @@
+name: Release
+
+# On GitHub: Actions -> Release -> Run workflow, and type the version, such as
+# 0.1.0. It tests and builds main, signs the package and publishes it.
+# First give the version its own heading in CHANGELOG.md: that section becomes
+# the release notes. The signing key is explained in CONTRIBUTING.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, such as 0.1.0"
+        required: true
+        type: string
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check the version
+        id: version
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "run the release from main"; exit 1; }
+          version="${INPUT#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "$version is not a version such as 0.1.0"; exit 1; }
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then echo "v$version already exists"; exit 1; fi
+          [ -s packaging/signing.pub ] || { echo "packaging/signing.pub has no key yet, see CONTRIBUTING.md"; exit 1; }
+          grep -q "^## \[$version\]" CHANGELOG.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: |
+          make web deb VERSION="${{ steps.version.outputs.version }}"
+          cd dist && sha256sum -- *.deb > checksums.txt && cat checksums.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist
+          retention-days: 7
+
+  # A job of its own, so that no build tool or package from npm ever runs on
+  # the machine that has the signing key and may write to the repository.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: Sign
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          [ -n "$MINISIGN_SECRET_KEY" ] || { echo "the repository secret MINISIGN_SECRET_KEY is missing, see CONTRIBUTING.md"; exit 1; }
+          (cd dist && sha256sum -c checksums.txt)
+          sudo apt-get update -qq && sudo apt-get install -y -qq minisign
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
+          # The signed comment names the version, so that an old release
+          # cannot be passed off as a new one.
+          minisign -S -s "$key" -m dist/checksums.txt -t "workbench $VERSION" </dev/null
+          # The first key in the file is the one that every installer in use
+          # already knows, so a new key cannot sign too early by accident.
+          got="$(minisign -V -Q -P "$(grep -v '^untrusted' packaging/signing.pub | head -n1)" -m dist/checksums.txt)"
+          [ "$got" = "workbench $VERSION" ]
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="$VERSION" '
+            /^## \[/ { if (found) exit; if (index($0, "## [" v "]") == 1) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          args=(--title "Workbench $VERSION" --target "$GITHUB_SHA" --notes-file notes.md)
+          case "$VERSION" in *-*) args+=(--prerelease) ;; esac
+          gh release create "v$VERSION" dist/*.deb dist/checksums.txt dist/checksums.txt.minisig "${args[@]}"

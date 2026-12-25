@@ -1,0 +1,13 @@
+{
+  "hello": "Welcome to your workbench",
+  "intro": "Choose a password. You will use it on every device.",
+  "code": "Setup code",
+  "codeHint": "The installer showed it at the end. To see it again, type this on your server: sudo workbench setup-code",
+  "password": "Password",
+  "newPassword": "New password",
+  "newPasswordHint": "At least 10 characters. A few words together work well.",
+  "start": "Start",
+  "signIn": "Sign in",
+  "forgot": "Forgot your password?",
+  "forgotHint": "Type this on your server. Your projects stay as they are."
+}

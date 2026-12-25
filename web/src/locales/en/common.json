@@ -1,0 +1,16 @@
+{
+  "app": "Workbench",
+  "projects": "Projects",
+  "settings": "Settings",
+  "loading": "Just a moment…",
+  "tryAgain": "Try again",
+  "close": "Close",
+  "cancel": "Cancel",
+  "save": "Save",
+  "undo": "Undo",
+  "percent": "{{percent}} percent printed",
+  "printedOf_one": "{{solid}} of {{count}} piece printed",
+  "printedOf_other": "{{solid}} of {{count}} pieces printed",
+  "noPage": "There is no page here",
+  "noPageHint": "The address may be old. Go back to your projects at the top."
+}

@@ -1,0 +1,10 @@
+/bin/
+/dist/
+/dev-data/
+node_modules/
+web/dist/*
+!web/dist/.gitkeep
+*.key
+
+/test/browser/shots/
+/test/browser/node_modules/

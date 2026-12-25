@@ -1,0 +1,18 @@
+{
+  "backup": "Backup",
+  "backupHint": "One file with all your projects, 3D files and settings. Keep it on another device, because a backup on the same machine is lost together with it.",
+  "downloadBackup": "Download a backup",
+  "restoreHint": "To put a backup back, copy the file to your server and type this there:",
+  "look": "Look",
+  "theme_device": "Same as device",
+  "theme_light": "Light",
+  "theme_dark": "Dark",
+  "currentPassword": "Current password",
+  "newPasswordHint": "At least 10 characters. Your other devices will be signed out.",
+  "changePassword": "Change password",
+  "passwordChanged": "Password changed.",
+  "about": "About",
+  "version": "Version {{version}}",
+  "license": "Workbench is free software under the AGPL-3.0 licence. It reads STEP files with OpenCascade (LGPL-2.1).",
+  "signOut": "Sign out"
+}
