@@ -1,5 +1,14 @@
 # Changes
 
+## [0.2.0] - 2026-12-25
+
+- Notes: speak, write or add photos, for a project or one of its parts. A note that cannot be sent waits on your phone.
+- Search in all notes, also with small spelling mistakes.
+- Speech to text on your own server. It is off until you turn it on, and shows first what it costs.
+- Your own words, for what is always misheard.
+- `sudo workbench secure-address` makes the secure address that phones need for the microphone.
+- Downloaded projects and backups contain the notes, recordings and photos.
+
 ## [0.1.0] - 2026-12-25
 
 The first version.

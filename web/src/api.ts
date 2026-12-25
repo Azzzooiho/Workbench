@@ -27,6 +27,7 @@ export interface Part {
   source: '' | 'typed' | 'sliced'
   placements: number[][]
   versions: Version[]
+  notes: number
 }
 export interface Project {
   id: number
@@ -37,6 +38,39 @@ export interface Project {
   updatedAt: number
   pictures: { light?: number; dark?: number }
   parts: Part[]
+  notes: number
+}
+export interface Note {
+  id: number
+  project: number
+  projectName: string
+  part: number
+  partName: string
+  text: string
+  sound: number
+  soundName: string
+  seconds: number
+  speech: '' | 'waiting' | 'done' | 'empty' | 'failed'
+  photos: number[]
+  createdAt: number
+}
+export interface Speech {
+  state: 'off' | 'downloading' | 'ready' | 'failed'
+  error: '' | 'disk_full' | 'download' | 'no_program'
+  detail: string
+  done: number
+  total: number
+  disk: number
+  freeDisk: number
+  freeMemory: number
+  needMemory: number
+  waiting: number
+  working: number
+  tight: boolean
+}
+export interface Word {
+  heard: string
+  meant: string
 }
 export interface State {
   setup: boolean
@@ -75,7 +109,7 @@ export async function call<T = unknown>(method: string, path: string, body?: unk
   return v as T
 }
 
-export const upload = async (project: number, kind: 'original' | 'view' | 'picture', name: string, data: BodyInit) =>
+export const upload = async (project: number, kind: 'original' | 'view' | 'picture' | 'sound' | 'speech' | 'photo', name: string, data: BodyInit) =>
   (await call<{ id: number }>('POST', `/projects/${project}/files/${kind}?name=${encodeURIComponent(name)}`, undefined, data)).id
 
 export async function fetchView(id: number): Promise<ArrayBuffer> {

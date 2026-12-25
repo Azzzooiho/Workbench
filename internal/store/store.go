@@ -52,6 +52,18 @@ CREATE TABLE versions (
   scale REAL NOT NULL DEFAULT 1, size TEXT NOT NULL DEFAULT '[0,0,0]', volume REAL NOT NULL DEFAULT 0,
   holes TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL);
 CREATE INDEX versions_part ON versions(part_id);
+`, `
+CREATE TABLE notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  part_id INTEGER REFERENCES parts(id) ON DELETE SET NULL, key TEXT NOT NULL UNIQUE, text TEXT NOT NULL DEFAULT '',
+  sound_id INTEGER REFERENCES blobs(id), seconds REAL NOT NULL DEFAULT 0,
+  speech TEXT NOT NULL DEFAULT '', speech_id INTEGER REFERENCES blobs(id), created_at INTEGER NOT NULL);
+CREATE INDEX notes_project ON notes(project_id);
+CREATE INDEX notes_part ON notes(part_id);
+CREATE TABLE note_photos (
+  note_id INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE, blob_id INTEGER NOT NULL REFERENCES blobs(id),
+  PRIMARY KEY (note_id, blob_id));
+CREATE TABLE words (heard TEXT PRIMARY KEY, meant TEXT NOT NULL);
 `}
 
 // Store is the open database and its files.
@@ -219,8 +231,9 @@ func exists(ctx context.Context, tx *sql.Tx, table string, id int64) error {
 // (after a day), and files whose project or part was deleted.
 func (s *Store) Clean(ctx context.Context) error {
 	old := time.Now().Add(-24 * time.Hour)
-	if _, err := s.DB.ExecContext(ctx, `DELETE FROM blobs WHERE created_at < ? AND kind IN ('original','view')
-		AND id NOT IN (SELECT file_id FROM versions UNION SELECT view_id FROM versions)`, old.Unix()); err != nil {
+	if _, err := s.DB.ExecContext(ctx, `DELETE FROM blobs WHERE created_at < ? AND kind <> 'picture'
+		AND id NOT IN (SELECT file_id FROM versions UNION SELECT view_id FROM versions UNION SELECT blob_id FROM note_photos
+			UNION SELECT sound_id FROM notes WHERE sound_id IS NOT NULL UNION SELECT speech_id FROM notes WHERE speech_id IS NOT NULL)`, old.Unix()); err != nil {
 		return err
 	}
 	rows, err := s.DB.QueryContext(ctx, "SELECT id FROM blobs")

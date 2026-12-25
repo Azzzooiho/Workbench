@@ -56,6 +56,38 @@ No holes that fit? Press **By hand**.
 
 Slice the part and export the sliced file from Bambu Studio or OrcaSlicer. In Workbench press the part, **Details**, then **Read from a sliced file**. Without it, Workbench shows a rough estimate and says so.
 
+## 5. Notes
+
+Press **Notes** at the top, or press a part and then **Notes**.
+
+1. Choose the project, and a part if you like.
+2. Press **Record a note** and speak. Press **Stop and save**.
+3. No voice today? Press **Write** or **Add photos**.
+
+The recording is always kept. Without a connection the note waits on your phone and is sent later.
+
+### Make the record button work on your phone
+
+Phones only allow the microphone on a secure address, which starts with `https`. Tailscale makes one for you, and only your own devices can open it.
+
+1. On your server, type:
+
+   ```bash
+   sudo workbench secure-address
+   ```
+
+2. If it says that secure addresses are not allowed yet, follow the steps it shows. You do that once. The name of your server then appears in a public list of certificates, but nobody outside your Tailscale network can open it.
+3. On your phone, switch on Tailscale and open the address the command shows.
+4. Sign in, press **Record a note** and allow the microphone.
+
+Without this, use your phone's own recorder and press **Choose a recording**.
+
+### Turn recordings into text
+
+This is off until you turn it on. Press **Settings**, then **Turn on speech to text**. You first see what it costs: a download of 488 MB, 0.7 GB of disk, and about 1 GB of memory while a note is being done.
+
+It makes mistakes with workshop words. Press **Change note** to correct one. If you changed a single word, Workbench offers to get it right from then on.
+
 ## Backup
 
 Press **Settings**, then **Download a backup**. Keep the file on another device.
@@ -84,6 +116,7 @@ Type the install command again. Your projects stay.
 | --- | --- |
 | The page does not open | Check that you are at home or that Tailscale is on. Then look at Workbench with the command below. |
 | You forgot the password | `sudo workbench reset-password` shows a new setup code. Your projects stay. |
+| The record button says **Choose a recording** | You are on the address without `https`. See **Make the record button work on your phone**. |
 | You lost the setup code | `sudo workbench setup-code` |
 | "another program already uses port 7425" | Install with another port: put `-s -- --port 7426` behind `sudo bash` |
 

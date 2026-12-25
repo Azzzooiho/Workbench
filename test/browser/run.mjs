@@ -17,13 +17,17 @@ const tmp = mkdtempSync(path.join(tmpdir(), 'workbench-test-'))
 const url = 'http://127.0.0.1:7499'
 const lamp = (n) => path.join(here, 'lamp', n)
 
-const server = spawn(path.join(here, '../../bin/workbench'), ['serve', '--listen', '127.0.0.1:7499'], { env: { ...process.env, WORKBENCH_DATA: path.join(tmp, 'data') }, stdio: ['ignore', 'pipe', 'pipe'] })
+// Stands in for the speech program, which needs a download of half a gigabyte.
+const hear = path.join(tmp, 'hear')
+writeFileSync(hear, `#!/bin/sh\necho '{"text": "Le support du cerveau est fragile."}'\n`, { mode: 0o755 })
+
+const server = spawn(path.join(here, '../../bin/workbench'), ['serve', '--listen', '127.0.0.1:7499'], { env: { ...process.env, WORKBENCH_DATA: path.join(tmp, 'data'), WORKBENCH_SPEECH: hear }, stdio: ['ignore', 'pipe', 'pipe'] })
 let log = ''
 server.stdout.on('data', (d) => (log += d))
 server.stderr.on('data', (d) => (log += d))
 for (let i = 0; i < 50 && !log.includes('running'); i++) await new Promise((r) => setTimeout(r, 100))
 
-const browser = await chromium.launch({ args: ['--no-proxy-server', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ args: ['--no-proxy-server', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: 'dark', acceptDownloads: true })
 context.setDefaultTimeout(6000)
 const page = await context.newPage()
@@ -224,10 +228,99 @@ try {
   await shot('home-light')
   step('no 3D files, settings')
 
+  // Speaking a note, first without speech to text.
+  await page.goto(`${url}/notes`)
+  await press('Record a note')
+  await page.waitForTimeout(1500)
+  await shot('recording')
+  await press('Stop and save')
+  await toast('Note saved.')
+  const note = page.locator('.note')
+  await note.getByText('Not turned into text.').waitFor()
+  assert.ok(await note.locator('audio').evaluate((a) => fetch(a.src).then((r) => r.ok && r.headers.get('content-type') === 'audio/webm')))
+  step('a spoken note')
+
+  // Switched on. The model is a folder that is already there.
+  await page.goto(`${url}/settings`)
+  await press('Turn on speech to text')
+  await page.getByText('488 MB, once').waitFor()
+  await shot('speech-cost')
+  mkdirSync(path.join(tmp, 'data/speech'), { recursive: true })
+  await press('Download and turn on')
+  await page.getByText('New recordings get their text').waitFor()
+  await page.goto(`${url}/notes`)
+  await press('Turn into text')
+  await note.getByText('Le support du cerveau est fragile.').waitFor()
+  await press('Change note')
+  await page.locator('dialog').getByLabel('Text').fill('Le support du servo est fragile.')
+  await press('Save')
+  await press('Yes, always')
+  await toast('Workbench will remember this')
+  await press('Record a note')
+  await page.waitForTimeout(600)
+  await press('Stop and save')
+  await page.getByText('Le support du servo est fragile.').nth(1).waitFor()
+  step('speech to text and own words')
+
+  // Without a connection the note waits on this device, also after a reload.
+  await context.setOffline(true)
+  await press('Record a note')
+  await page.waitForTimeout(600)
+  await press('Stop and save')
+  await toast('The note is safe on this device')
+  await page.getByText('Only on this device so far').waitFor()
+  await shot('offline')
+  await context.setOffline(false)
+  await page.reload()
+  await page.getByText('Le support du servo est fragile.').nth(2).waitFor()
+  assert.equal(await page.getByText('Only on this device so far').count(), 0)
+  // Half a recording survives a page that disappears.
+  await press('Record a note')
+  await page.waitForTimeout(6500)
+  const second = await context.newPage()
+  await second.goto(`${url}/settings`)
+  await page.goto('about:blank')
+  await second.evaluate(
+    () =>
+      new Promise((ok) => {
+        indexedDB.open('workbench', 1).onsuccess = (e) => {
+          const s = e.target.result.transaction('drafts', 'readwrite').objectStore('drafts')
+          s.getAll().onsuccess = (r) => {
+            s.put({ ...r.target.result[0], alive: 0 }).onsuccess = ok
+          }
+        }
+      }).then(() => undefined),
+  )
+  await second.close()
+  await page.goto(`${url}/notes`)
+  await page.getByText('Le support du servo est fragile.').nth(3).waitFor()
+  trouble.length = 0 // the browser logs every request that could not be sent
+  step('no connection, a recording that broke off')
+
+  // A note with a photo, about a part; search forgives a mistake.
+  await page.getByLabel('Project', { exact: true }).selectOption({ label: 'Lamp from CAD' })
+  await page.getByLabel('Part').selectOption({ index: 1 })
+  const [pic] = await Promise.all([page.waitForEvent('filechooser'), press('Add photos')])
+  await pic.setFiles(path.join(shots, 'home.png'))
+  await page.locator('.photos img').waitFor()
+  await page.getByLabel('Text').fill('Les vis M3 étaient trop longues pour la suspension.')
+  await press('Save note')
+  await toast('Note saved.')
+  await page.getByLabel('Search all notes').fill('suspansion')
+  await page.waitForFunction(() => document.querySelectorAll('.note').length === 1)
+  await page.locator('.note', { hasText: 'Lamp from CAD, ' }).locator('img').waitFor()
+  await shot('search')
+  await page.locator('.note').getByRole('link', { name: 'Lamp from CAD' }).click()
+  await page.locator('.detail').getByRole('button', { name: 'Notes (1)' }).click()
+  await page.getByText('Les vis M3').waitFor()
+  await shot('part-notes')
+  await press('Close')
+  step('photo, search, notes of a part')
+
   // A phone: nothing may stick out sideways, and buttons must be large enough.
   for (const [w, h] of [[412, 915], [360, 640]]) {
     await page.setViewportSize({ width: w, height: h })
-    for (const p of ['/', '/settings', '/project/3']) {
+    for (const p of ['/', '/settings', '/notes', '/project/3']) {
       await page.goto(url + p)
       await page.locator('h1').first().waitFor()
       if (p.includes('project')) await page.locator('.detail').waitFor()
@@ -238,12 +331,21 @@ try {
           const r = e.getBoundingClientRect()
           if (r.width && r.height < 43.5) out.push(`${e.textContent} ${r.height}`)
         }
+        for (const e of document.querySelectorAll('nav a')) if (e.scrollWidth > e.clientWidth + 1 || e.clientHeight > 50) out.push(`menu: ${e.textContent}`)
         return out
       })
       assert.deepEqual(bad, [], p)
       await shot(`phone-${w}${p.replaceAll('/', '-')}`)
     }
   }
+  await page.goto(`${url}/notes`)
+  await press('Record a note')
+  await page.waitForTimeout(500)
+  await shot('phone-recording')
+  await press('Throw away')
+  await press('Really throw away?')
+  await page.locator('.recording').waitFor({ state: 'detached' })
+  assert.equal(await page.getByText('Only on this device so far').count(), 0)
   step('phone')
 
   assert.deepEqual(trouble, [])

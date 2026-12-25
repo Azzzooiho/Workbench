@@ -24,7 +24,8 @@ At the end it shows an address and a setup code. The same command updates Workbe
 - One person uses it, with one password.
 - It answers only on your home network and over Tailscale. It refuses visitors from the open internet.
 - It reads STL, 3MF and STEP files, also inside a ZIP file. It does not control printers, slice or edit models.
-- Voice notes come next. See [progress](docs/PROGRESS.md).
+- Speak, write or photograph what you learn, for a project or a part, and find it again. Speech becomes text on your own server, if you turn that on.
+- What is not finished or checked yet: [progress](docs/PROGRESS.md).
 
 ## More
 

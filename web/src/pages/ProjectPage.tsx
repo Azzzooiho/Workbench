@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Fragment, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { call, Problem, upload, type Part, type Project } from '../api'
-import { Bar, ErrorText, Icon, Link, Shell, Trouble, Wait } from '../components/bits'
+import { Bar, Dialog, ErrorText, Icon, Link, Shell, Trouble, Wait } from '../components/bits'
 import { AddFiles } from '../components/AddFiles'
+import { ProjectNotes } from '../components/Notes'
 import { PartPanel } from '../components/PartPanel'
 import { PlaceBar } from '../components/PlaceBar'
 import { ProjectOptions } from '../components/ProjectOptions'
@@ -69,12 +70,13 @@ function PartList({ parts, selected, pick }: { parts: Part[]; selected: number; 
   })
 }
 
-export default function ProjectPage({ id }: { id: number }) {
+export default function ProjectPage({ id, first }: { id: number; first: number }) {
   const say = useToast()
   const [project, setProject] = useState<Project | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [noView, setNoView] = useState<unknown>(null)
-  const [selected, setSelected] = useState(0)
+  const [selected, setSelected] = useState(first)
+  const [notes, setNotes] = useState<number | null>(null)
   const [adding, setAdding] = useState<Dropped | true | null>(null)
   const [placing, setPlacing] = useState<{ part: number; i: number } | null>(null)
   const [options, setOptions] = useState(false)
@@ -218,6 +220,13 @@ export default function ProjectPage({ id }: { id: number }) {
       <Fragment key={className}>{content}</Fragment>
       {over && <div className="over">{t('project:dropHere')}</div>}
       {adding && <AddFiles project={project} files={adding === true ? null : adding} close={() => setAdding(null)} added={load} />}
+      {notes !== null && (
+        <Dialog title={project.parts.find((p) => p.id === notes)?.name ?? t('notes:count', { n: project.notes })} close={() => setNotes(null)}>
+          <div className="body">
+            <ProjectNotes project={project} part={notes} reload={load} />
+          </div>
+        </Dialog>
+      )}
       {options && <ProjectOptions project={project} close={() => setOptions(false)} changed={load} />}
     </div>
   )
@@ -236,7 +245,11 @@ export default function ProjectPage({ id }: { id: number }) {
           <section className="dropzone">
             <h2>{t('project:noFiles')}</h2>
             <p>{t('project:noFilesHint')}</p>
-            <button onClick={() => setAdding(true)}>{t('project:add')}</button>
+            <button className="quiet" onClick={() => setAdding(true)}>{t('project:add')}</button>
+          </section>
+          <section className="newnote">
+            <h2>{t('common:notes')}</h2>
+            <ProjectNotes project={project} part={0} reload={load} />
           </section>
       </Shell>,
     )
@@ -297,6 +310,9 @@ export default function ProjectPage({ id }: { id: number }) {
             <div className="list">
               <PartList parts={project.parts} selected={selected} pick={setSelected} />
               <div className="acts">
+                <button className="quiet" onClick={() => setNotes(0)}>
+                  {t('notes:count', { n: project.notes })}
+                </button>
                 <button className="quiet" onClick={() => setAdding(true)}>
                   {t('project:add')}
                 </button>
@@ -314,6 +330,7 @@ export default function ProjectPage({ id }: { id: number }) {
                 cost={cost(part)}
                 isNext={next?.id === part.id}
                 move={move}
+                notes={() => setNotes(part.id)}
                 change={(f) => change(part, f)}
                 makeNext={() => void changeProject({ nextPart: part.id }).then(() => say(t('project:isNext', { name: part.name })))}
                 place={ghost ? (i) => setPlacing({ part: part.id, i }) : null}

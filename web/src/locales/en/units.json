@@ -1,1 +1,7 @@
-{ "min": "{{min}} min", "h": "{{h}} h", "hmin": "{{h}} h {{min}} min" }
+{
+  "min": "{{min}} min",
+  "h": "{{h}} h",
+  "hmin": "{{h}} h {{min}} min",
+  "today": "Today at {{time}}",
+  "dayTime": "{{day}} at {{time}}"
+}

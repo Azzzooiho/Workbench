@@ -57,3 +57,15 @@ The program ends after each note, which gives the memory back.
 Android phone with Tailscale on phone and server. Notes in French. Bambu Studio / Orca. Server with 16 GB of memory.
 For the car: direct drive steering, and the remade rims.
 Bambu's sliced files are said to hold time and filament in `Metadata/slice_info.config`: UNVERIFIED until tried with a real file.
+
+## Long recordings (milestone 2)
+
+The same French computer voice, with the prebuilt sherpa-onnx 2.0.4 program and 2 threads:
+
+| Recording | In one go | Memory |
+| --- | --- | --- |
+| 24 s | 2 s, after loading | 0.95 GB |
+| 60 s | 10 s | 1.3 GB |
+| 3 min | 30 s | 3.0 GB |
+
+Memory grows with the length, so Workbench cuts a recording at quiet moments into pieces of at most 20 seconds and starts the program once per piece. A note of 24 seconds then took 6 seconds, and one of 60 seconds about 15, measured inside the installed service on Debian 12 and 13 at the same time. Loading can take 20 seconds the first time, when the disk is cold.

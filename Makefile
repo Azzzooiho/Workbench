@@ -12,7 +12,10 @@ web:
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags '-s -w -X main.version=$(VERSION)' -o bin/workbench ./cmd/workbench
 
-deb: build
+bin/speech: packaging/speech.sh
+	packaging/speech.sh bin/speech
+
+deb: build bin/speech
 	packaging/build-deb.sh "$(VERSION)"
 
 test:

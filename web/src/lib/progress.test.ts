@@ -2,7 +2,7 @@
 import type { Part, Project } from '../api'
 import { counts, moveOne, nextPart, pieceState, summary } from './progress'
 
-const part = (p: Partial<Part>): Part => ({ id: 1, name: 'Foot', material: 'PLA', color: '', quantity: 4, printing: 0, printed: 0, fitted: 0, hours: 0, grams: 0, source: '', placements: [], versions: [], ...p })
+const part = (p: Partial<Part>): Part => ({ id: 1, name: 'Foot', material: 'PLA', color: '', quantity: 4, printing: 0, printed: 0, fitted: 0, hours: 0, grams: 0, source: '', placements: [], notes: 0, versions: [], ...p })
 
 test('one press moves one piece', () => {
   const a = moveOne(part({}), 'printed')!

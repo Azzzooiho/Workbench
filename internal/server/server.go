@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/azzzooiho/workbench/internal/auth"
+	"github.com/azzzooiho/workbench/internal/speech"
 	"github.com/azzzooiho/workbench/internal/store"
 )
 
@@ -28,6 +29,7 @@ type Server struct {
 	Web     fs.FS
 	Version string
 	Log     *slog.Logger
+	Speech  *speech.Engine
 
 	hasher  *auth.Hasher
 	limiter *auth.LoginLimiter
@@ -85,6 +87,16 @@ func (s *Server) Handler() http.Handler {
 		return done, s.Store.DeletePart(r.Context(), id(r))
 	})
 	private("POST /api/parts/{id}/versions", s.addVersion)
+	private("POST /api/projects/{id}/notes", s.addNote)
+	private("GET /api/notes", s.notes)
+	private("PATCH /api/notes/{id}", s.updateNote)
+	private("DELETE /api/notes/{id}", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		return done, s.Store.DeleteNote(r.Context(), id(r))
+	})
+	private("GET /api/speech", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Speech.Status(r.Context()) })
+	private("POST /api/speech", s.turnSpeech)
+	private("GET /api/words", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Store.Words(r.Context()) })
+	private("POST /api/words", s.setWord)
 	private("GET /api/files/{id}", s.file)
 	private("GET /api/backup", s.backup)
 	open("/api/", func(http.ResponseWriter, *http.Request) (any, error) { return nil, errNotFound })
@@ -182,7 +194,7 @@ func id(r *http.Request) int64 {
 	return n
 }
 
-const csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+const csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; " +
 	"connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 
 // stepWorker is for the one file that reads STEP models: its library makes
@@ -198,7 +210,7 @@ func headers(next http.Handler) http.Handler {
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
-		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+		h.Set("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), payment=()")
 		next.ServeHTTP(w, r)
 	})
 }

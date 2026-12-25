@@ -12,3 +12,15 @@ Short reasons for the larger choices. Measurements are in [experiments](experime
 - **Only home and Tailscale addresses.** The program itself refuses all others, also when a router sends them.
 - **Signed releases.** The installer refuses a download that is unsigned, changed, older than what is installed, or signed for another version. There is room for two keys.
 - **Estimates.** Print time and filament without a sliced file come from the volume alone. They are always called an estimate.
+
+## Speech to text is a separate program
+
+It uses about 1 GB of memory. As a program of its own it gives everything back after each note, and if memory runs out it is ended before anything else. It is part of the signed package. The voice model is too large for that, so the server downloads it once, and Workbench accepts only the exact files that were tested.
+
+## A note is kept on the phone until the server has it
+
+A recording is written away every three seconds while it runs. Sending the same note twice does not save it twice.
+
+## The browser prepares the sound
+
+It can already read every recording it can play, so the server needs no sound library. If a browser cannot read a recording, the note is saved without its text.

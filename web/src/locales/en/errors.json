@@ -19,5 +19,9 @@
   "e_unreadable": "This file could not be read. Check that it opens in your slicer, then export it again.",
   "e_no_models": "There are no 3D files here. Workbench reads STL, 3MF and STEP files, also inside a ZIP file or a folder.",
   "e_no_webgl": "This browser cannot show 3D. The list still works. Check that hardware acceleration is on in the browser's settings.",
-  "e_no_slice_info": "No print time or filament was found in this file. Slice first, then export the sliced file from your slicer, or type the numbers in."
+  "e_no_slice_info": "No print time or filament was found in this file. Slice first, then export the sliced file from your slicer, or type the numbers in.",
+  "e_not_a_photo": "This is not a photo Workbench can read. Use JPEG, PNG or WebP.",
+  "e_not_a_recording": "This is not a recording Workbench can read. Use a sound file, such as M4A, MP3, OGG or WAV.",
+  "e_mic_refused": "The microphone is not allowed here. Tap the icon next to the address, allow the microphone, then try again.",
+  "e_mic_missing": "No microphone was found, or another app is using it. Close the other app, then try again."
 }
