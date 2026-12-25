@@ -23,5 +23,8 @@
   "e_not_a_photo": "This is not a photo Workbench can read. Use JPEG, PNG or WebP.",
   "e_not_a_recording": "This is not a recording Workbench can read. Use a sound file, such as M4A, MP3, OGG or WAV.",
   "e_mic_refused": "The microphone is not allowed here. Tap the icon next to the address, allow the microphone, then try again.",
-  "e_mic_missing": "No microphone was found, or another app is using it. Close the other app, then try again."
+  "e_mic_missing": "No microphone was found, or another app is using it. Close the other app, then try again.",
+  "e_updating": "An update is already running. Wait until it is done.",
+  "e_no_updates_here": "This copy was not installed with the installer, so it cannot update itself. Install a new version the way you installed this one.",
+  "e_other_version": "There is a newer version by now. Check for updates again, then press Update now."
 }

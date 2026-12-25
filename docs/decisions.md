@@ -24,3 +24,9 @@ A recording is written away every three seconds while it runs. Sending the same 
 ## The browser prepares the sound
 
 It can already read every recording it can play, so the server needs no sound library. If a browser cannot read a recording, the note is saved without its text.
+
+## A small helper does the update
+
+The web part has no administrator rights and does not get any. It can only write a version number in a file. A separate service with administrator rights then does one fixed job: it downloads that version from the project's releases itself, checks the signature and that it is newer, and installs it. Someone who takes over the web part can at worst install a newer genuine version.
+
+Before it changes anything, the helper downloads the present version again and copies the database. If the new version does not answer within a minute and a half, or crashes three times, both go back. If the power goes in the middle, the same happens at the next start. Files of parts and notes are not copied, because a version only ever adds files.

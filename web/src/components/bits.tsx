@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Problem } from '../api'
 import { t } from '../lib/i18n'
+import { useNews } from '../lib/news'
 import type { StateName } from '../lib/progress'
 import { go, usePath } from '../lib/route'
 
@@ -24,6 +25,7 @@ export function Link({ to, children, ...rest }: { to: string; children: ReactNod
 }
 
 export function Top() {
+  const news = useNews()
   return (
     <header className="top">
       <Link to="/" className="brand">
@@ -37,7 +39,10 @@ export function Top() {
       <nav>
         <Link to="/">{t('common:projects')}</Link>
         <Link to="/notes">{t('common:notes')}</Link>
-        <Link to="/settings">{t('common:settings')}</Link>
+        <Link to="/settings">
+          {t('common:settings')}
+          {news && <i className="mark" role="img" aria-label={t('common:newVersion')} title={t('common:newVersion')} />}
+        </Link>
       </nav>
     </header>
   )

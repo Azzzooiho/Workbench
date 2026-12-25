@@ -72,10 +72,28 @@ export interface Word {
   heard: string
   meant: string
 }
+export interface Release {
+  version: string
+  notes: string
+  date: string
+  test: boolean
+}
+export interface Update {
+  current: string
+  latest: string
+  news: Release[]
+  checked: number
+  failed: string
+  canUpdate: boolean
+  auto: boolean
+  test: boolean
+  asked: boolean
+  last: { phase: string; from: string; to: string; problem: string; detail: string; started: number; finished: number }
+}
 export interface State {
   setup: boolean
   signedIn: boolean
-  version?: string
+  newVersion?: boolean
 }
 export type NewVersion = Omit<Version, 'id' | 'number' | 'fileName' | 'createdAt'>
 export type NewPart = Pick<Part, 'name' | 'material' | 'quantity' | 'placements'> & { versions: NewVersion[] }

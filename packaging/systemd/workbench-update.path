@@ -1,0 +1,8 @@
+[Unit]
+Description=Waits until an update of Workbench is asked for
+
+[Path]
+PathExists=/var/lib/workbench/update-request
+
+[Install]
+WantedBy=multi-user.target

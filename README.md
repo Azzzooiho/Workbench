@@ -17,7 +17,7 @@ You need a machine with Debian 12 or 13. The [getting started guide](docs/gettin
 curl -fsSL https://raw.githubusercontent.com/azzzooiho/workbench/main/packaging/install.sh | sudo bash
 ```
 
-At the end it shows an address and a setup code. The same command updates Workbench later.
+At the end it shows an address and a setup code. Later versions install with the **Update now** button in Settings.
 
 ## Good to know
 

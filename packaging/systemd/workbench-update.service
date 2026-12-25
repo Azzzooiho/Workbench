@@ -1,0 +1,20 @@
+[Unit]
+Description=Update Workbench, and go back if the new version does not work
+Documentation=https://github.com/azzzooiho/workbench
+# Also runs when the machine starts, to undo an update the power cut short.
+After=network-online.target local-fs.target
+Wants=network-online.target
+ConditionPathExists=/var/lib/workbench
+
+[Service]
+Type=oneshot
+# Installs packages, so it needs administrator rights. It takes nothing from
+# the web part but a version number.
+ExecStart=/usr/bin/workbench apply-update
+# Never cut it off halfway.
+TimeoutStartSec=infinity
+TimeoutStopSec=15min
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

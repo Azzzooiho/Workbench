@@ -22,9 +22,11 @@ import (
 	"time"
 
 	"github.com/azzzooiho/workbench/internal/auth"
+	"github.com/azzzooiho/workbench/internal/release"
 	"github.com/azzzooiho/workbench/internal/server"
 	"github.com/azzzooiho/workbench/internal/speech"
 	"github.com/azzzooiho/workbench/internal/store"
+	"github.com/azzzooiho/workbench/internal/update"
 	"github.com/azzzooiho/workbench/web"
 )
 
@@ -82,6 +84,8 @@ func run(args []string) error {
 		return restore(args)
 	case "secure-address":
 		return secureAddress()
+	case "apply-update": // run by workbench-update.service
+		return applyUpdate()
 	case "version", "--version":
 		fmt.Println(version)
 		return nil
@@ -115,13 +119,19 @@ func serve(args []string) error {
 		}
 	}
 	hear := speech.New(st, env("WORKBENCH_SPEECH", "/usr/lib/workbench/sherpa-onnx-offline"), log)
-	s := &server.Server{Store: st, Speech: hear, Setup: setupToken(), Web: web.Dist(), Version: version, Log: log}
+	source, err := release.GitHub()
+	if err != nil {
+		return err
+	}
+	updates := &server.Updates{Store: st, Source: source, Version: version, Dir: env("WORKBENCH_UPDATE_DIR", update.DefaultDir), Log: log}
+	s := &server.Server{Store: st, Speech: hear, Updates: updates, Setup: setupToken(), Web: web.Dist(), Version: version, Log: log}
 	h := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
 	l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", *listen)
 	if err != nil {
 		return fmt.Errorf("could not open %s; is another program using this port? %w", *listen, err)
 	}
 	go s.Sweep(ctx)
+	go updates.Run(ctx)
 	heard := make(chan struct{})
 	go func() { defer close(heard); hear.Run(ctx) }()
 	defer func() { stop(); <-heard }() // before the database closes
@@ -136,6 +146,20 @@ func serve(args []string) error {
 		return err
 	}
 	return nil
+}
+
+// applyUpdate is the helper with administrator rights, see internal/update.
+func applyUpdate() error {
+	if os.Geteuid() != 0 {
+		return errors.New("only the update service runs this. Press Update now in Settings instead")
+	}
+	source, err := release.GitHub()
+	if err != nil {
+		return err
+	}
+	h := &update.Helper{Dir: update.DefaultDir, Data: dataDir(), Source: source, Sys: update.Debian{Port: listenPort("/etc/default/workbench")},
+		Log: slog.New(slog.NewTextHandler(os.Stderr, nil)), Patience: 90 * time.Second, Settle: 10 * time.Second, Every: time.Second}
+	return h.Run(context.Background())
 }
 
 // asOwner gives up administrator rights and becomes the account that owns

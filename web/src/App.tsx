@@ -6,6 +6,7 @@ import { RecordingView } from './components/RecordingView'
 import { ToastProvider } from './components/Toast'
 import { t } from './lib/i18n'
 import { sendAll } from './lib/outbox'
+import { NewsContext } from './lib/news'
 import { usePath } from './lib/route'
 import { Home } from './pages/Home'
 import { Notes } from './pages/Notes'
@@ -54,26 +55,28 @@ export function App() {
   if (!state.signedIn) return <Welcome setup={state.setup} done={load} />
   const [, id, part] = /^\/project\/(\d+)(?:\/(\d+))?$/.exec(path) ?? []
   return (
-    <ToastProvider>
-      {id ? (
-        <Suspense fallback={<Wait />}>
-          <ProjectPage key={`${id}/${part}`} id={+id} first={+(part ?? 0)} />
-        </Suspense>
-      ) : path === '/settings' ? (
-        <Settings version={state.version ?? ''} signedOut={load} />
-      ) : path === '/notes' ? (
-        <Notes />
-      ) : path === '/' ? (
-        <Home />
-      ) : (
-        <Shell>
-          <div className="empty">
-            <h1>{t('common:noPage')}</h1>
-            <p>{t('common:noPageHint')}</p>
-          </div>
-        </Shell>
-      )}
-      <RecordingView />
-    </ToastProvider>
+    <NewsContext value={state.newVersion ?? false}>
+      <ToastProvider>
+        {id ? (
+          <Suspense fallback={<Wait />}>
+            <ProjectPage key={`${id}/${part}`} id={+id} first={+(part ?? 0)} />
+          </Suspense>
+        ) : path === '/settings' ? (
+          <Settings signedOut={load} />
+        ) : path === '/notes' ? (
+          <Notes />
+        ) : path === '/' ? (
+          <Home />
+        ) : (
+          <Shell>
+            <div className="empty">
+              <h1>{t('common:noPage')}</h1>
+              <p>{t('common:noPageHint')}</p>
+            </div>
+          </Shell>
+        )}
+        <RecordingView />
+      </ToastProvider>
+    </NewsContext>
   )
 }
