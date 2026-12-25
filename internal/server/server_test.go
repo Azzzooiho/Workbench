@@ -19,6 +19,7 @@ import (
 	"testing/fstest"
 
 	"github.com/azzzooiho/workbench/internal/auth"
+	"github.com/azzzooiho/workbench/internal/speech"
 	"github.com/azzzooiho/workbench/internal/store"
 )
 
@@ -44,7 +45,8 @@ func start(t *testing.T) (*client, *store.Store) {
 		t.Fatal(err)
 	}
 	s := &Server{Store: st, Setup: tok, Version: "1.2.3", Log: slog.New(slog.DiscardHandler),
-		Web: fstest.MapFS{"index.html": {Data: []byte("<title>home</title>")}, "assets/a.js": {Data: []byte("1")}}}
+		Speech: speech.New(st, "/nowhere", slog.New(slog.DiscardHandler)),
+		Web:    fstest.MapFS{"index.html": {Data: []byte("<title>home</title>")}, "assets/a.js": {Data: []byte("1")}}}
 	c := &client{t: t, h: s.Handler(), from: "192.168.1.5:1000"}
 	c.want(403, "POST", "/api/setup", map[string]string{"code": "wrong", "password": "long enough 1"})
 	c.want(400, "POST", "/api/setup", map[string]string{"code": code, "password": "short"})
@@ -184,7 +186,8 @@ func TestEveryPrivateAddressNeedsAPassword(t *testing.T) {
 	c.cookie = ""
 	for _, a := range []string{"GET /api/projects", "POST /api/projects", "POST /api/projects/import", "GET " + p, "PATCH " + p, "DELETE " + p,
 		"GET " + p + "/download", "POST " + p + "/files/original", "POST " + p + "/parts", "PATCH /api/parts/1", "DELETE /api/parts/1",
-		"POST /api/parts/1/versions", "GET /api/files/1", "GET /api/backup", "POST /api/logout", "POST /api/password"} {
+		"POST /api/parts/1/versions", "GET /api/files/1", "GET /api/backup", "POST /api/logout", "POST /api/password",
+		"POST " + p + "/notes", "GET /api/notes", "PATCH /api/notes/1", "DELETE /api/notes/1", "GET /api/speech", "POST /api/speech", "GET /api/words", "POST /api/words"} {
 		m, path, _ := strings.Cut(a, " ")
 		c.want(401, m, path, nil)
 	}

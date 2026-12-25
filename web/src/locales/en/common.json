@@ -12,5 +12,6 @@
   "printedOf_one": "{{solid}} of {{count}} piece printed",
   "printedOf_other": "{{solid}} of {{count}} pieces printed",
   "noPage": "There is no page here",
-  "noPageHint": "The address may be old. Go back to your projects at the top."
+  "noPageHint": "The address may be old. Go back to your projects at the top.",
+  "notes": "Notes"
 }

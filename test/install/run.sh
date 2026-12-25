@@ -38,6 +38,9 @@ grep -q "http://[0-9.]*:7425" <<<"$out" || fail "the installer did not show an a
 in_vm 'test "$(stat -c %U "/proc/$(systemctl show -P MainPID workbench)")" = workbench' || fail "runs as the wrong user"
 in_vm 'systemd-analyze security workbench.service | tail -n1' || true
 
+echo "== the speech program finds its libraries"
+in_vm '/usr/lib/workbench/sherpa-onnx-offline --help 2>&1 | grep -q -- --encoder' || fail "speech program"
+
 echo "== use"
 r="$(api POST /setup "{\"code\":\"$code\",\"password\":\"a password for the test\"}")"
 grep -q "200 OK" <<<"$r" || fail "setup: $r"

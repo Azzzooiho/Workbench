@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Makes dist/workbench_VERSION_amd64.deb from bin/workbench.
+# Makes dist/workbench_VERSION_amd64.deb from bin/workbench and bin/speech.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version="${1:?say which version}"
@@ -15,6 +15,8 @@ root="$(mktemp -d)"
 trap 'rm -rf -- "${root:?}"' EXIT
 chmod 0755 "$root"
 install -D -m 0755 bin/workbench "$root/usr/bin/workbench"
+install -D -m 0755 bin/speech/sherpa-onnx-offline "$root/usr/lib/workbench/sherpa-onnx-offline"
+install -D -m 0644 bin/speech/libonnxruntime.so "$root/usr/lib/workbench/libonnxruntime.so"
 install -D -m 0644 packaging/systemd/workbench.service "$root/usr/lib/systemd/system/workbench.service"
 install -D -m 0644 packaging/systemd/sysusers.conf "$root/usr/lib/sysusers.d/workbench.conf"
 install -D -m 0644 LICENSE "$root/usr/share/doc/workbench/copyright"
@@ -28,7 +30,7 @@ Architecture: amd64
 Maintainer: Workbench contributors <https://github.com/azzzooiho/workbench>
 Section: web
 Priority: optional
-Depends: systemd
+Depends: systemd, libc6 (>= 2.17), libstdc++6, libgcc-s1
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
 Homepage: https://github.com/azzzooiho/workbench
 Description: Projects and 3D parts on your own server

@@ -2,10 +2,13 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { call, type State } from './api'
 import { Shell, Trouble, Wait } from './components/bits'
+import { RecordingView } from './components/RecordingView'
 import { ToastProvider } from './components/Toast'
 import { t } from './lib/i18n'
+import { sendAll } from './lib/outbox'
 import { usePath } from './lib/route'
 import { Home } from './pages/Home'
+import { Notes } from './pages/Notes'
 import { Settings } from './pages/Settings'
 import { Welcome } from './pages/Welcome'
 
@@ -32,18 +35,34 @@ export function App() {
     return () => removeEventListener('signed-out', out)
   }, [load])
 
+  // Notes that could not be sent earlier go out as soon as that is possible.
+  const signedIn = state?.signedIn
+  useEffect(() => {
+    if (!signedIn) return
+    const go = () => void sendAll()
+    go()
+    const again = setInterval(go, 30000)
+    addEventListener('online', go)
+    return () => {
+      clearInterval(again)
+      removeEventListener('online', go)
+    }
+  }, [signedIn])
+
   if (error) return <Trouble error={error} retry={load} />
   if (!state) return <Wait />
   if (!state.signedIn) return <Welcome setup={state.setup} done={load} />
-  const id = /^\/project\/(\d+)$/.exec(path)?.[1]
+  const [, id, part] = /^\/project\/(\d+)(?:\/(\d+))?$/.exec(path) ?? []
   return (
     <ToastProvider>
       {id ? (
         <Suspense fallback={<Wait />}>
-          <ProjectPage key={id} id={+id} />
+          <ProjectPage key={`${id}/${part}`} id={+id} first={+(part ?? 0)} />
         </Suspense>
       ) : path === '/settings' ? (
         <Settings version={state.version ?? ''} signedOut={load} />
+      ) : path === '/notes' ? (
+        <Notes />
       ) : path === '/' ? (
         <Home />
       ) : (
@@ -54,6 +73,7 @@ export function App() {
           </div>
         </Shell>
       )}
+      <RecordingView />
     </ToastProvider>
   )
 }

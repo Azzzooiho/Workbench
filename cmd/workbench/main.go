@@ -23,6 +23,7 @@ import (
 
 	"github.com/azzzooiho/workbench/internal/auth"
 	"github.com/azzzooiho/workbench/internal/server"
+	"github.com/azzzooiho/workbench/internal/speech"
 	"github.com/azzzooiho/workbench/internal/store"
 	"github.com/azzzooiho/workbench/web"
 )
@@ -37,6 +38,7 @@ Commands (run them with sudo):
   workbench reset-password   Forget the password; you choose a new one in the browser
   workbench backup [FILE]    Save everything into one file
   workbench restore FILE     Put a backup back; what is there now is set aside, not deleted
+  workbench secure-address   Make the https address that phones need for the microphone
   workbench version          Show the version
 
 The service itself runs "workbench serve".
@@ -78,6 +80,8 @@ func run(args []string) error {
 		return backup(args)
 	case "restore":
 		return restore(args)
+	case "secure-address":
+		return secureAddress()
 	case "version", "--version":
 		fmt.Println(version)
 		return nil
@@ -110,13 +114,17 @@ func serve(args []string) error {
 			return err
 		}
 	}
-	s := &server.Server{Store: st, Setup: setupToken(), Web: web.Dist(), Version: version, Log: log}
+	hear := speech.New(st, env("WORKBENCH_SPEECH", "/usr/lib/workbench/sherpa-onnx-offline"), log)
+	s := &server.Server{Store: st, Speech: hear, Setup: setupToken(), Web: web.Dist(), Version: version, Log: log}
 	h := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
 	l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", *listen)
 	if err != nil {
 		return fmt.Errorf("could not open %s; is another program using this port? %w", *listen, err)
 	}
 	go s.Sweep(ctx)
+	heard := make(chan struct{})
+	go func() { defer close(heard); hear.Run(ctx) }()
+	defer func() { stop(); <-heard }() // before the database closes
 	go func() {
 		<-ctx.Done()
 		c, cancel := context.WithTimeout(context.Background(), 15*time.Second)

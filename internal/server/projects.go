@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/azzzooiho/workbench/internal/speech"
 	"github.com/azzzooiho/workbench/internal/store"
 )
 
@@ -47,8 +48,8 @@ func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request) (any, err
 	return done, s.Store.DeleteProject(r.Context(), p.ID)
 }
 
-// upload stores one file: an original, a light copy to look at, or the
-// project's picture.
+// upload stores one file: an original, a light copy to look at, the project's
+// picture, or something that belongs to a note.
 func (s *Server) upload(w http.ResponseWriter, r *http.Request) (any, error) {
 	kind, name, limit := r.PathValue("kind"), store.SafeName(r.URL.Query().Get("name")), int64(0)
 	var body io.Reader = r.Body
@@ -71,6 +72,20 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) (any, error) {
 			return nil, errInvalid
 		}
 		body = io.MultiReader(bytes.NewReader(head[:n]), r.Body)
+	case "photo", "sound":
+		limit = store.MaxPicture
+		known, code := photoType, problem{400, "not_a_photo"}
+		if kind == "sound" {
+			limit, known, code = store.MaxSound, soundType, problem{400, "not_a_recording"}
+		}
+		head := make([]byte, 512)
+		n, err := io.ReadFull(r.Body, head)
+		if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) || known(head[:n]) == "" {
+			return nil, code
+		}
+		body = io.MultiReader(bytes.NewReader(head[:n]), r.Body)
+	case "speech":
+		limit = speech.MaxWAV
 	default:
 		return nil, errNotFound
 	}
@@ -81,6 +96,10 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) (any, error) {
 	switch kind {
 	case "view": // a refused view is unused, so the tidying removes it
 		err = store.CheckView(s.Store.Path(b.ID))
+	case "speech": // the same
+		if speech.CheckWAV(s.Store.Path(b.ID)) != nil {
+			err = problem{400, "not_a_recording"}
+		}
 	case "picture":
 		err = s.Store.SetPicture(r.Context(), b)
 	}
@@ -145,11 +164,14 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request) (any, error) {
 	// A number always means the same bytes.
 	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	switch b.Kind {
-	case "picture": // an imported project may hold anything, so look again
+	case "picture", "photo", "sound": // an imported project may hold anything, so look again
 		head := make([]byte, 512)
 		n, _ := io.ReadFull(f, head)
-		t := http.DetectContentType(head[:n])
-		if t != "image/webp" && t != "image/png" {
+		t := photoType(head[:n])
+		if b.Kind == "sound" {
+			t = soundType(head[:n])
+		}
+		if t == "" {
 			t = "application/octet-stream"
 		}
 		w.Header().Set("Content-Type", t)

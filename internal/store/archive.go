@@ -15,6 +15,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,6 +26,7 @@ const (
 	MaxOriginal = 1 << 30
 	MaxView     = 32 << 20
 	MaxPicture  = 8 << 20
+	MaxSound    = 256 << 20
 	maxProject  = 8 << 30
 	maxFiles    = 20000
 )
@@ -37,6 +39,7 @@ var ErrNotOurs = errors.New("not a Workbench file")
 type manifest struct {
 	Format  int               `json:"workbenchProject"`
 	Project Project           `json:"project"`
+	Notes   []Note            `json:"notes"`
 	Files   map[string]string `json:"files"` // number in Project -> name in the zip
 }
 
@@ -61,7 +64,11 @@ func (s *Store) ExportProject(ctx context.Context, w io.Writer, id int64) error 
 	if err != nil {
 		return err
 	}
-	m := manifest{Format: 1, Project: p, Files: map[string]string{}}
+	notes, err := s.Notes(ctx, NoteFilter{Project: id, Limit: -1})
+	if err != nil {
+		return err
+	}
+	m := manifest{Format: 1, Project: p, Notes: notes, Files: map[string]string{}}
 	z := zip.NewWriter(w)
 	used := map[string]bool{}
 	add := func(blob int64, dir, name string) error {
@@ -90,6 +97,28 @@ func (s *Store) ExportProject(ctx context.Context, w io.Writer, id int64) error 
 			return err
 		}
 	}
+	for _, n := range notes {
+		day := time.Unix(n.CreatedAt, 0).Format("2006-01-02 15.04")
+		if n.Sound != 0 {
+			if err := add(n.Sound, "recordings/", day+path.Ext(n.SoundName)); err != nil {
+				return err
+			}
+		}
+		for _, b := range n.Photos {
+			if err := add(b, "photos/", day+".jpg"); err != nil {
+				return err
+			}
+		}
+	}
+	if len(notes) > 0 {
+		f, err := z.Create("notes.txt")
+		if err != nil {
+			return err
+		}
+		if _, err := io.WriteString(f, readable(notes, m.Files)); err != nil {
+			return err
+		}
+	}
 	f, err := z.Create(manifestName)
 	if err != nil {
 		return err
@@ -100,6 +129,28 @@ func (s *Store) ExportProject(ctx context.Context, w io.Writer, id int64) error 
 		return err
 	}
 	return z.Close()
+}
+
+// readable is the notes for people, oldest first.
+func readable(notes []Note, files map[string]string) string {
+	var b strings.Builder
+	for _, n := range slices.Backward(notes) {
+		b.WriteString(time.Unix(n.CreatedAt, 0).Format("2006-01-02 15:04"))
+		if n.PartName != "" {
+			b.WriteString(", " + n.PartName)
+		}
+		b.WriteString("\r\n")
+		if n.Text != "" {
+			b.WriteString(n.Text + "\r\n")
+		}
+		for _, id := range append([]int64{n.Sound}, n.Photos...) {
+			if name := files[strconv.FormatInt(id, 10)]; name != "" {
+				b.WriteString("[" + name + "]\r\n")
+			}
+		}
+		b.WriteString("\r\n")
+	}
+	return b.String()
 }
 
 func zipFile(z *zip.Writer, name, from string) error {
@@ -183,8 +234,10 @@ func (s *Store) ImportProject(ctx context.Context, r io.ReaderAt, size int64) (i
 		return b.ID, err
 	}
 	next := -1
+	part := map[int64]int{}
 	for i := range m.Project.Parts {
 		p := &m.Project.Parts[i]
+		part[p.ID] = i
 		if p.ID == m.Project.NextPart {
 			next = i
 		}
@@ -207,6 +260,32 @@ func (s *Store) ImportProject(ctx context.Context, r io.ReaderAt, size int64) (i
 			if _, err = add(old, "picture", name, MaxPicture); err != nil {
 				return id, err
 			}
+		}
+	}
+	for i := len(m.Notes) - 1; i >= 0; i-- {
+		n := m.Notes[i]
+		in := NewNote{Text: n.Text, Seconds: n.Seconds, CreatedAt: n.CreatedAt}
+		if n.Part != 0 {
+			at, ok := part[n.Part]
+			if !ok {
+				return id, ErrNotOurs
+			}
+			in.Part = ids[at]
+		}
+		if n.Sound != 0 {
+			if in.Sound, err = add(n.Sound, "sound", n.SoundName, MaxSound); err != nil {
+				return id, err
+			}
+		}
+		for _, b := range n.Photos {
+			b, err = add(b, "photo", "photo.jpg", MaxPicture)
+			if err != nil {
+				return id, err
+			}
+			in.Photos = append(in.Photos, b)
+		}
+		if _, err = s.AddNote(ctx, id, in); err != nil {
+			return id, err
 		}
 	}
 	c := ProjectChange{NextStep: &m.Project.NextStep}

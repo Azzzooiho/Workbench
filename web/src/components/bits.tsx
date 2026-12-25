@@ -32,10 +32,11 @@ export function Top() {
           <path d="M4 13h4v12H4zm18 0h4v12h-4z" fill="currentColor" />
           <path d="M9 8V4h6v4zm9 0V1h3v7z" fill="currentColor" opacity=".7" />
         </svg>
-        {t('common:app')}
+        <span>{t('common:app')}</span>
       </Link>
       <nav>
         <Link to="/">{t('common:projects')}</Link>
+        <Link to="/notes">{t('common:notes')}</Link>
         <Link to="/settings">{t('common:settings')}</Link>
       </nav>
     </header>

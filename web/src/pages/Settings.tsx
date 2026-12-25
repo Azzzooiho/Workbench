@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react'
 import { call } from '../api'
 import { ErrorText, Field, Shell } from '../components/bits'
+import { SpeechSettings, WordList } from '../components/SpeechSettings'
 import { useToast } from '../components/useToast'
 import { RESTORE } from '../lib/commands'
 import { t } from '../lib/i18n'
@@ -53,6 +54,8 @@ export function Settings({ version, signedOut }: { version: string; signedOut: (
           <p className="small">{t('settings:restoreHint')}</p>
           <code>{RESTORE}</code>
         </section>
+        <SpeechSettings />
+        <WordList />
         <section>
           <h2>{t('settings:look')}</h2>
           <div className="choice" role="group" aria-label={t('settings:look')}>

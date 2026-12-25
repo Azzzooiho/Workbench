@@ -40,7 +40,8 @@ SystemCallFilter=@system-service
 SystemCallErrorNumber=EPERM
 UMask=0027
 # Workbench shares its machine with other programs.
-MemoryHigh=1G
+# One recording being turned into text takes about 1 GB of this.
+MemoryHigh=2G
 Nice=5
 
 [Install]

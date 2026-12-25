@@ -17,12 +17,13 @@ interface Props {
   move: (to: StateName) => void
   change: (f: Partial<Part>) => Promise<void>
   makeNext: () => void
+  notes: () => void
   place: ((i: number) => void) | null
   reload: () => Promise<void>
 }
 
 /** The selected part: its state in one click, the rest behind "Details". */
-export function PartPanel({ project, part, cost, isNext, move, change, makeNext, place, reload }: Props) {
+export function PartPanel({ project, part, cost, isNext, move, change, makeNext, notes, place, reload }: Props) {
   const [open, setOpen] = useState(false)
   const [version, setVersion] = useState(false)
   const c = counts(part)
@@ -48,6 +49,9 @@ export function PartPanel({ project, part, cost, isNext, move, change, makeNext,
       </div>
       {many && <p className="small">{t('part:oneAtATime')}</p>}
       <div className="acts">
+        <button className="quiet" onClick={notes}>
+          {t('notes:count', { n: part.notes })}
+        </button>
         {c.todo > 0 && !isNext && (
           <button className="quiet" onClick={makeNext}>
             {t('part:printNext')}

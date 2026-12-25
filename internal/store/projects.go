@@ -32,6 +32,7 @@ type Project struct {
 	UpdatedAt  int64            `json:"updatedAt"`
 	Pictures   map[string]int64 `json:"pictures"`
 	Parts      []Part           `json:"parts"`
+	Notes      int              `json:"notes"` // how many, with those of the parts
 }
 
 // Matrix places one piece: 16 numbers, column by column, in millimetres.
@@ -54,6 +55,7 @@ type Part struct {
 	// Placements of the pieces, in order. Pieces beyond it have no place yet.
 	Placements []Matrix  `json:"placements"`
 	Versions   []Version `json:"versions"` // newest first
+	Notes      int       `json:"notes"`    // how many
 }
 
 // Hole is a round hole found in a model, used to put parts together.
@@ -173,9 +175,9 @@ func (s *Store) load(ctx context.Context, id int64) ([]Project, error) {
 	list := []Project{}
 	err := s.Tx(ctx, func(tx *sql.Tx) error {
 		at := map[int64]int{}
-		if err := each(ctx, tx, "SELECT id,name,next_step,next_part,archived_at,updated_at FROM projects WHERE ?1=0 OR id=?1 ORDER BY updated_at DESC, id DESC", id, func(r *sql.Rows) error {
+		if err := each(ctx, tx, "SELECT id,name,next_step,next_part,archived_at,updated_at,(SELECT count(*) FROM notes WHERE project_id=projects.id) FROM projects WHERE ?1=0 OR id=?1 ORDER BY updated_at DESC, id DESC", id, func(r *sql.Rows) error {
 			p := Project{Pictures: map[string]int64{}, Parts: []Part{}}
-			err := r.Scan(&p.ID, &p.Name, &p.NextStep, &p.NextPart, &p.ArchivedAt, &p.UpdatedAt)
+			err := r.Scan(&p.ID, &p.Name, &p.NextStep, &p.NextPart, &p.ArchivedAt, &p.UpdatedAt, &p.Notes)
 			at[p.ID] = len(list)
 			list = append(list, p)
 			return err
@@ -193,12 +195,12 @@ func (s *Store) load(ctx context.Context, id int64) ([]Project, error) {
 		}
 		type spot struct{ project, part int }
 		where := map[int64]spot{}
-		if err := each(ctx, tx, `SELECT id,project_id,name,material,color,quantity,printing,printed,fitted,hours,grams,source,placements
+		if err := each(ctx, tx, `SELECT id,project_id,name,material,color,quantity,printing,printed,fitted,hours,grams,source,placements,(SELECT count(*) FROM notes WHERE part_id=parts.id)
 			FROM parts WHERE ?1=0 OR project_id=?1 ORDER BY id`, id, func(r *sql.Rows) error {
 			var p Part
 			var project int64
 			var pl string
-			if err := r.Scan(&p.ID, &project, &p.Name, &p.Material, &p.Color, &p.Quantity, &p.Printing, &p.Printed, &p.Fitted, &p.Hours, &p.Grams, &p.Source, &pl); err != nil {
+			if err := r.Scan(&p.ID, &project, &p.Name, &p.Material, &p.Color, &p.Quantity, &p.Printing, &p.Printed, &p.Fitted, &p.Hours, &p.Grams, &p.Source, &pl, &p.Notes); err != nil {
 				return err
 			}
 			i := at[project]
@@ -327,7 +329,10 @@ func (s *Store) DeleteProject(ctx context.Context, id int64) error {
 		}); err != nil {
 			return err
 		}
-		// Parts first: their versions point at the files.
+		// Notes and parts first: they point at the files.
+		if _, err := tx.ExecContext(ctx, "DELETE FROM notes WHERE project_id=?", id); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM parts WHERE project_id=?", id); err != nil {
 			return err
 		}
