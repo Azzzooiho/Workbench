@@ -3,5 +3,5 @@
 set -e
 
 if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
-    systemctl disable --now workbench.service >/dev/null 2>&1 || true
+    systemctl disable --now workbench.service workbench-update.path workbench-update.service >/dev/null 2>&1 || true
 fi

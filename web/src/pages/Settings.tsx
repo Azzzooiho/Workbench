@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { call } from '../api'
 import { ErrorText, Field, Shell } from '../components/bits'
 import { SpeechSettings, WordList } from '../components/SpeechSettings'
+import { Updates } from '../components/Updates'
 import { useToast } from '../components/useToast'
 import { RESTORE } from '../lib/commands'
 import { t } from '../lib/i18n'
@@ -38,13 +39,21 @@ function Password() {
   )
 }
 
-export function Settings({ version, signedOut }: { version: string; signedOut: () => void }) {
+export function Settings({ signedOut }: { signedOut: () => void }) {
   const [look, setLook] = useState(theme())
   const say = useToast()
   return (
     <Shell>
       <h1>{t('common:settings')}</h1>
       <div className="cards">
+        <section>
+          <h2>{t('settings:about')}</h2>
+          <Updates />
+          <p className="small">{t('settings:license')}</p>
+          <button className="quiet" onClick={() => call('POST', '/logout').then(signedOut, say)}>
+            {t('settings:signOut')}
+          </button>
+        </section>
         <section>
           <h2>{t('settings:backup')}</h2>
           <p>{t('settings:backupHint')}</p>
@@ -77,14 +86,6 @@ export function Settings({ version, signedOut }: { version: string; signedOut: (
         <section>
           <h2>{t('welcome:password')}</h2>
           <Password />
-        </section>
-        <section>
-          <h2>{t('settings:about')}</h2>
-          <p>{t('settings:version', { version })}</p>
-          <p className="small">{t('settings:license')}</p>
-          <button className="quiet" onClick={() => call('POST', '/logout').then(signedOut, say)}>
-            {t('settings:signOut')}
-          </button>
         </section>
       </div>
     </Shell>

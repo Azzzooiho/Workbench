@@ -46,7 +46,7 @@ jobs:
       - name: Installer
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq minisign shellcheck
-          shellcheck -x packaging/*.sh packaging/deb/* test/install/*.sh
+          shellcheck -x packaging/*.sh packaging/deb/* test/*/*.sh
           test/install/signature.sh
       - run: make web deb
       - uses: actions/upload-artifact@v7
@@ -56,6 +56,15 @@ jobs:
             dist/*.deb
             bin/workbench
           retention-days: 7
+      - name: Pretend releases for the update test
+        run: test/update/build.sh "$RUNNER_TEMP/releases"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pretend-releases
+          path: |
+            ${{ runner.temp }}/releases/v*
+            ${{ runner.temp }}/releases/*.json
+          retention-days: 1
 
   browser:
     name: Click through it in a browser
@@ -95,3 +104,19 @@ jobs:
         with:
           name: package
       - run: test/install/run.sh ${{ matrix.debian }} dist/*.deb
+
+  update:
+    name: Update and go back on Debian ${{ matrix.debian }}
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        debian: ["12", "13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: pretend-releases
+          path: releases
+      - run: test/update/run.sh ${{ matrix.debian }} releases

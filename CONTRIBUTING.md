@@ -33,10 +33,10 @@ Releases are signed with [minisign](https://jedisct1.github.io/minisign/). Do th
    minisign -G -W -p workbench.pub -s workbench.key
    ```
 
-2. Put the last line of `workbench.pub` in `packaging/signing.pub`, and in `SIGNING_KEYS` in `packaging/install.sh`. This half is public.
+2. Put the last line of `workbench.pub` in `packaging/signing.pub` and `internal/release/signing.pub`, and in `SIGNING_KEYS` in `packaging/install.sh`. This half is public.
 3. On GitHub: **Settings**, **Secrets and variables**, **Actions**, **New repository secret**. Name it `MINISIGN_SECRET_KEY` and paste the whole content of `workbench.key`.
 
-To replace the key, add the new public line below the old one in both places and publish a release that is still signed with the old key. After that, put the new key first and change the secret.
+To replace the key, add the new public line below the old one in all three places and publish a release that is still signed with the old key. After that, put the new key first and change the secret.
 
 ## Release
 

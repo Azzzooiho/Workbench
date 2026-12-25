@@ -13,5 +13,6 @@
   "printedOf_other": "{{solid}} of {{count}} pieces printed",
   "noPage": "There is no page here",
   "noPageHint": "The address may be old. Go back to your projects at the top.",
-  "notes": "Notes"
+  "notes": "Notes",
+  "newVersion": "A new version is ready"
 }

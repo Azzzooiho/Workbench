@@ -4,3 +4,4 @@
 export const RESTORE = 'sudo workbench restore workbench-backup.zip'
 export const SECURE_ADDRESS = 'sudo workbench secure-address'
 export const RESET_PASSWORD = 'sudo workbench reset-password'
+export const UPDATE_STATUS = 'sudo journalctl -u workbench-update -n 30'

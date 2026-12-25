@@ -317,6 +317,43 @@ try {
   await press('Close')
   step('photo, search, notes of a part')
 
+  // The update button, against a pretend server that goes away for a moment.
+  const release = { version: '9.1.0', notes: '- Hinges can be **counted**.\n- `STEP` files open faster.', date: '2027-02-03', test: false }
+  const upd = { current: '9.0.0', latest: '9.1.0', news: [release], checked: 1800000000, failed: '', canUpdate: true, auto: false, test: false, asked: false, last: { phase: '', from: '', to: '', problem: '', detail: '', started: 0, finished: 0 } }
+  let ask = 0
+  const plan = [{ asked: true }, { last: { ...upd.last, phase: 'downloading', started: 1 } }, null, { last: { ...upd.last, phase: 'checking', started: 1 } }]
+  let end = { last: { phase: 'went_back', from: '9.0.0', to: '9.1.0', problem: 'broken', detail: 'its last words', started: 1, finished: 1800000100 } }
+  await page.route('**/api/state', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), newVersion: true } }))
+  await page.route('**/api/update', (r) => {
+    if (r.request().method() === 'POST') return (ask = 1), r.fulfill({ json: {} })
+    if (!ask) return r.fulfill({ json: upd })
+    const now = ask > plan.length ? end : plan[ask - 1]
+    ask++
+    return now ? r.fulfill({ json: { ...upd, ...now } }) : r.abort()
+  })
+  await page.goto(`${url}/settings`)
+  await page.getByRole('img', { name: 'A new version is ready' }).waitFor()
+  await page.getByText('Hinges can be counted.').waitFor()
+  await shot('update')
+  await press('Update now')
+  await shot('update-ask')
+  await page.locator('dialog').getByRole('button', { name: 'Update now' }).click()
+  await page.getByText('Downloading and checking the signature.').waitFor()
+  await shot('update-wait')
+  await page.getByText('Checking that the new version works.').waitFor()
+  await page.getByText('You have version 9.0.0 again').waitFor()
+  await shot('update-back')
+  ask = 0
+  plan.splice(1)
+  end = { current: '9.1.0', latest: '', last: { phase: 'done', from: '9.0.0', to: '9.1.0', problem: '', detail: '', started: 1, finished: 1800000200 } }
+  await press('Update now')
+  await page.locator('dialog').getByRole('button', { name: 'Update now' }).click()
+  await page.waitForEvent('load')
+  await page.getByText('Last update: from 9.0.0').waitFor()
+  await page.unroute('**/api/update')
+  trouble.length = 0 // the moment it was away
+  step('update')
+
   // A phone: nothing may stick out sideways, and buttons must be large enough.
   for (const [w, h] of [[412, 915], [360, 640]]) {
     await page.setViewportSize({ width: w, height: h })

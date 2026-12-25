@@ -30,6 +30,7 @@ type Server struct {
 	Version string
 	Log     *slog.Logger
 	Speech  *speech.Engine
+	Updates *Updates
 
 	hasher  *auth.Hasher
 	limiter *auth.LoginLimiter
@@ -97,6 +98,11 @@ func (s *Server) Handler() http.Handler {
 	private("POST /api/speech", s.turnSpeech)
 	private("GET /api/words", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Store.Words(r.Context()) })
 	private("POST /api/words", s.setWord)
+	private("GET /api/update", s.update)
+	private("POST /api/update", s.startUpdate)
+	private("POST /api/update/check", s.checkUpdate)
+	private("POST /api/update/options", s.updateOptions)
+	open("GET /api/health", s.health)
 	private("GET /api/files/{id}", s.file)
 	private("GET /api/backup", s.backup)
 	open("/api/", func(http.ResponseWriter, *http.Request) (any, error) { return nil, errNotFound })

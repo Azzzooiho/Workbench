@@ -7,7 +7,9 @@ if [ "$1" = "configure" ]; then
     install -d -o workbench -g workbench -m 0750 /var/lib/workbench
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload || true
-        systemctl enable workbench.service >/dev/null 2>&1 || true
+        # workbench-update.service is only enabled: it may be what installs this.
+        systemctl enable workbench.service workbench-update.service workbench-update.path >/dev/null 2>&1 || true
+        systemctl restart workbench-update.path || true
         systemctl restart workbench.service || true
     fi
 fi

@@ -108,7 +108,15 @@ It first checks the file and asks if you are sure. What was there before is kept
 
 ## Update
 
-Type the install command again. Your projects stay.
+1. Open **Settings**. A dot next to it in the menu means that a new version is ready.
+2. Read what is new, then press **Update now**.
+3. Wait about a minute. The page comes back by itself.
+
+If the new version does not work, Workbench puts the old version and your projects back by itself, and tells you why.
+
+Two choices are off until you want them: updates by themselves at night, and test versions.
+
+**You have version 0.2.0 or older?** Those do not have the button yet. Type the install command again once. Your projects stay. That also helps if an update ever gets stuck.
 
 ## If something is wrong
 

@@ -128,7 +128,8 @@ func (s *Server) state(_ http.ResponseWriter, r *http.Request) (any, error) {
 	in := pw != "" && s.signedIn(r)
 	out := map[string]any{"setup": pw == "", "signedIn": in}
 	if in {
-		out["version"] = s.Version
+		u, err := s.Updates.view(r.Context())
+		out["newVersion"] = err == nil && u.Latest != ""
 	}
 	return out, err
 }
