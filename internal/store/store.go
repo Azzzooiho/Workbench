@@ -90,7 +90,7 @@ func Open(dir string) (*Store, error) {
 
 func (s *Store) migrate() error {
 	var v int
-	if err := s.DB.QueryRow("PRAGMA user_version").Scan(&v); err != nil {
+	if err := s.DB.QueryRowContext(context.Background(), "PRAGMA user_version").Scan(&v); err != nil {
 		return err
 	}
 	if v > len(migrations) {
@@ -98,10 +98,10 @@ func (s *Store) migrate() error {
 	}
 	for ; v < len(migrations); v++ {
 		err := s.Tx(context.Background(), func(tx *sql.Tx) error {
-			if _, err := tx.Exec(migrations[v]); err != nil {
+			if _, err := tx.ExecContext(context.Background(), migrations[v]); err != nil {
 				return err
 			}
-			_, err := tx.Exec("PRAGMA user_version = " + strconv.Itoa(v+1))
+			_, err := tx.ExecContext(context.Background(), "PRAGMA user_version = "+strconv.Itoa(v+1))
 			return err
 		})
 		if err != nil {

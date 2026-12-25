@@ -188,7 +188,7 @@ const csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src
 // stepWorker is for the one file that reads STEP models: its library makes
 // small functions while it runs. It is a worker, so it cannot touch the page,
 // and it may load nothing but Workbench's own files.
-const stepWorker = "default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self'"
+const stepWorker = "default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self'" //nolint:gosec // not a password
 
 func headers(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

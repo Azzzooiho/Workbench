@@ -112,7 +112,7 @@ func serve(args []string) error {
 	}
 	s := &server.Server{Store: st, Setup: setupToken(), Web: web.Dist(), Version: version, Log: log}
 	h := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
-	l, err := net.Listen("tcp", *listen)
+	l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", *listen)
 	if err != nil {
 		return fmt.Errorf("could not open %s; is another program using this port? %w", *listen, err)
 	}
@@ -204,7 +204,7 @@ func backup(args []string) error {
 	}
 	giveBack(f)
 	if err := asOwner(); err != nil {
-		_ = os.Remove(name)
+		_ = os.Remove(name) //nolint:gosec // made a moment ago, with the name the person chose
 		return err
 	}
 	st, err := store.Open(dataDir())
@@ -231,7 +231,7 @@ func service(action string) error {
 	if env("WORKBENCH_DATA", "") != "" { // a test folder, not the installed service
 		return nil
 	}
-	out, err := exec.Command("systemctl", action, "workbench.service").CombinedOutput() //nolint:gosec // action is a constant
+	out, err := exec.CommandContext(context.Background(), "systemctl", action, "workbench.service").CombinedOutput() //nolint:gosec // action is a constant
 	if err != nil {
 		return fmt.Errorf("could not %s Workbench: %s", action, strings.TrimSpace(string(out)))
 	}
@@ -280,7 +280,7 @@ func restore(args []string) (err error) {
 	}
 	if o, ok := st.Sys().(*syscall.Stat_t); ok && os.Geteuid() == 0 {
 		if err := filepath.WalkDir(fresh, func(p string, _ os.DirEntry, err error) error {
-			return errors.Join(err, os.Lchown(p, int(o.Uid), int(o.Gid)))
+			return errors.Join(err, os.Lchown(p, int(o.Uid), int(o.Gid))) //nolint:gosec // a folder made just now, which only root can write in
 		}); err != nil {
 			return err
 		}

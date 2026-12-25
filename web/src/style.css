@@ -184,6 +184,9 @@ dt { color: var(--soft) }
   .tip { bottom: 6px; left: 12px; font-size: 13px }
   .head { top: 10px }
 }
+@media (max-width: 400px) {
+  .tip span { display: none }
+}
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important }
 }

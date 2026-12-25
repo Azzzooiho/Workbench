@@ -29,6 +29,9 @@
   "done_other": "{{count}} parts added.",
   "loose_one": "{{count}} of them has no place yet, because its file does not say where it belongs. It stands beside the rest. Pick it and press Put in place, now or later.",
   "loose_other": "{{count}} of them have no place yet, because their files do not say where they belong. They stand beside the rest. Pick one and press Put in place, now or later.",
+  "knowsPlace": "Were these files saved from one finished design?",
+  "knowsPlaceHint": "Then they may already stand where they belong. You can still move each part afterwards.",
+  "keepPlaces": "Use the places in the files",
   "failed_one": "{{count}} file could not be read and was left out:",
   "failed_other": "{{count}} files could not be read and were left out:",
   "show": "Show the project"

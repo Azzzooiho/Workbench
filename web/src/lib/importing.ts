@@ -2,7 +2,7 @@
 import { call, upload, type NewPart, type NewVersion, type Project } from '../api'
 import { inPlace, nameFrom, unlikely, type Box } from '../model/guess'
 import type { Entry, ImportApi } from '../model/import.worker'
-import type { Model, Soup } from '../model/mesh'
+import { IDENTITY, type Model, type Soup } from '../model/mesh'
 import { connect } from '../model/rpc'
 import type { StepApi } from '../model/step.worker'
 
@@ -86,6 +86,13 @@ export class Importer {
     }
     for (let i = 0; i < parts.length; i += 100) await call('POST', `/projects/${project.id}/parts`, parts.slice(i, i + 100).map((p) => p.part))
     return parts.filter((p) => p.part.placements.length < p.part.quantity).length
+  }
+
+  /** Keeps new parts where their files have them, for a design exported in place. */
+  async keepPlaces(before: Project) {
+    const now = await call<Project>('GET', `/projects/${before.id}`)
+    const old = new Set(before.parts.map((p) => p.id))
+    for (const p of now.parts) if (!old.has(p.id) && !p.placements.length) await call('PATCH', `/parts/${p.id}`, { placements: [IDENTITY] })
   }
 
   async replace(project: number, part: number, f: Found, scale: number, reprint: boolean) {

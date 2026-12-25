@@ -145,8 +145,14 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request) (any, error) {
 	// A number always means the same bytes.
 	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	switch b.Kind {
-	case "picture": // checked on upload: webp or png, which the browser tells apart
-		w.Header().Set("Content-Type", "image/webp")
+	case "picture": // an imported project may hold anything, so look again
+		head := make([]byte, 512)
+		n, _ := io.ReadFull(f, head)
+		t := http.DetectContentType(head[:n])
+		if t != "image/webp" && t != "image/png" {
+			t = "application/octet-stream"
+		}
+		w.Header().Set("Content-Type", t)
 	default:
 		w.Header().Set("Content-Type", "application/octet-stream")
 		attachment(w, b.Name)

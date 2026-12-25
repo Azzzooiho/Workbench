@@ -43,7 +43,9 @@ export function overlap(a: Box, b: Box): boolean {
 /**
  * Whether loose STL files already sit where they belong. Files exported one
  * by one lie in a pile: measured on a real kit of 262 files, 77% of the pairs
- * overlap there, against 3% once the same kit is put together.
+ * overlap there, against 3% once the same kit is put together. A pile of round
+ * parts overlaps less, but in all three directions most of its parts begin at,
+ * or are centred on, the same number.
  */
 export function inPlace(boxes: Box[]): boolean {
   let pairs = 0
@@ -54,7 +56,20 @@ export function inPlace(boxes: Box[]): boolean {
       if (overlap(a, b)) over++
     }
   })
-  return pairs > 0 && over / pairs < 0.3
+  return pairs > 0 && over / pairs < 0.3 && ![0, 1, 2].every((k) => 2 * alike(boxes, k) > boxes.length)
+}
+
+/** The most boxes that share a start or a middle in one direction. */
+function alike(boxes: Box[], k: number): number {
+  // Not exactly the same: a circle made of flat pieces is a little lopsided.
+  const most = (f: (b: Box) => number) => {
+    const at = boxes.map(f)
+    return Math.max(...at.map((a) => at.filter((b) => Math.abs(a - b) < 0.2).length))
+  }
+  return Math.max(
+    most((b) => b.lo[k]!),
+    most((b) => (b.lo[k]! + b.hi[k]!) / 2),
+  )
 }
 
 export const MATERIALS = ['PLA', 'PLA+', 'PETG', 'TPU', 'ABS', 'ASA', 'Nylon', 'PC'] as const

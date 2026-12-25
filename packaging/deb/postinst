@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+set -e
+
+if [ "$1" = "configure" ]; then
+    systemd-sysusers workbench.conf
+    install -d -o workbench -g workbench -m 0750 /var/lib/workbench
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload || true
+        systemctl enable workbench.service >/dev/null 2>&1 || true
+        systemctl restart workbench.service || true
+    fi
+fi

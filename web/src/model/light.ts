@@ -4,10 +4,12 @@ import { bounds, type Mesh } from './mesh'
 
 /** Makes the light copy for viewing. The original file is never changed. */
 export async function lighten(mesh: Mesh): Promise<Mesh> {
+  // A small model is light already, and would only lose its round edges.
+  if (mesh.index.length <= 12_000) return mesh
   await MeshoptSimplifier.ready
   const size = Math.max(...bounds(mesh.points).size)
   const scale = MeshoptSimplifier.getScale(mesh.points, 3)
-  let error = Math.min(0.12, size * 0.004)
+  let error = Math.min(0.08, size * 0.003)
   let index = mesh.index
   // At most about 60,000 triangles for one part, whatever it takes.
   for (let i = 0; i < 8; i++, error *= 2) {

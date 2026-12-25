@@ -52,6 +52,7 @@ export function AddFiles({ project, files, close, added }: { project: Project; f
   const [filter, setFilter] = useState('')
   const [unit, setUnit] = useState<Unit>('mm')
   const importer = useRef<Importer | null>(null)
+  const before = useRef(project)
   const one = useRef<HTMLInputElement>(null)
   const dir = useRef<HTMLInputElement>(null)
   useEffect(() => () => importer.current?.close(), [])
@@ -83,6 +84,7 @@ export function AddFiles({ project, files, close, added }: { project: Project; f
 
   const save = async (found: Found[], failed: Failed[], u: number) => {
     setStep({ at: 'busy', text: t('add:saving'), done: 0, all: found.length })
+    before.current = project
     try {
       const loose = await importer.current!.add(project, found, u, (done) => setStep({ at: 'busy', text: t('add:saving'), done, all: found.length }))
       await added()
@@ -90,6 +92,15 @@ export function AddFiles({ project, files, close, added }: { project: Project; f
     } catch (e) {
       setError(e)
       setStep({ at: 'pick' })
+    }
+  }
+  const keep = async () => {
+    try {
+      await importer.current!.keepPlaces(before.current)
+      await added()
+      close()
+    } catch (e) {
+      setError(e)
     }
   }
   const read = async (entries: Entry[]) => {
@@ -198,6 +209,16 @@ export function AddFiles({ project, files, close, added }: { project: Project; f
         <div className="body">
           <p>{t('add:done', { count: step.added })}</p>
           {step.loose > 0 && <p>{t('add:loose', { count: step.loose })}</p>}
+          {step.loose > 1 && (
+            <details>
+              <summary>{t('add:knowsPlace')}</summary>
+              <p>{t('add:knowsPlaceHint')}</p>
+              <button className="quiet" onClick={() => void keep()}>
+                {t('add:keepPlaces')}
+              </button>
+            </details>
+          )}
+          <ErrorText error={error} />
           {step.failed.length > 0 && (
             <div className="error">
               <p>{t('add:failed', { count: step.failed.length })}</p>

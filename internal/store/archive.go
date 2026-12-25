@@ -103,7 +103,7 @@ func (s *Store) ExportProject(ctx context.Context, w io.Writer, id int64) error 
 }
 
 func zipFile(z *zip.Writer, name, from string) error {
-	f, err := os.Open(from)
+	f, err := os.Open(from) //nolint:gosec // our own files
 	if err != nil {
 		return err
 	}

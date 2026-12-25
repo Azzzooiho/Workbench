@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Tests and package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run lint
+        working-directory: web
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16.0
+      - run: make test
+      - name: Known vulnerabilities
+        run: |
+          npm --prefix web audit --omit=dev --audit-level=high
+          go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - name: The licence list is up to date
+        run: make licenses && git diff --exit-code THIRD-PARTY.md
+      - name: Installer
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq minisign shellcheck
+          shellcheck -x packaging/*.sh packaging/deb/* test/install/*.sh
+          test/install/signature.sh
+      - run: make web deb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: |
+            dist/*.deb
+            bin/workbench
+          retention-days: 7
+
+  browser:
+    name: Click through it in a browser
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - run: |
+          chmod +x bin/workbench
+          npm install --prefix test/browser --no-save --no-package-lock playwright@1.63.0
+          npx --prefix test/browser playwright install --with-deps chromium
+          node test/browser/run.mjs
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: screenshots
+          path: test/browser/shots
+          retention-days: 7
+
+  install:
+    name: Install on Debian ${{ matrix.debian }}
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        debian: ["12", "13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - run: test/install/run.sh ${{ matrix.debian }} dist/*.deb

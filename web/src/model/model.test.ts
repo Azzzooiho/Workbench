@@ -53,7 +53,7 @@ test('finds a hole and not the outside of the bar', () => {
 })
 
 test('the light copy keeps size and volume, and survives saving', async () => {
-  const m = weld(tube(3, 10, 20, 0, 200))
+  const m = weld(tube(3, 10, 20, 0, 800))
   const l = await lighten(m)
   expect(l.index.length).toBeLessThan(m.index.length / 2)
   const back = decodeView(encodeView(l).buffer)
@@ -107,5 +107,9 @@ test('guesses are sensible', () => {
   expect(inPlace([box(0, 0, 10), box(0, 0, 20), box(0, 0, 30)])).toBe(false)
   expect(inPlace([box(-5, -5, 10), box(-10, -10, 20), box(-15, -15, 30)])).toBe(false)
   expect(inPlace([box(0, 0, 10), box(40, 0, 20), box(80, 3, 30)])).toBe(true)
+  // A lamp of round parts, first as a pile and then put together.
+  const round = (r: number, lo: number, hi: number) => ({ lo: [-r + r / 500, -r, lo], hi: [r, r, hi] })
+  expect(inPlace([round(62, 0, 14), round(9, 0, 132), round(66, 0, 5), round(66, -78, 3)])).toBe(false)
+  expect(inPlace([round(62, 0, 14), round(9, 14, 146), round(66, 146, 150), round(66, 150, 231)])).toBe(true)
   expect(estimate(100, 'PLA').grams).toBeCloseTo(86.8)
 })
