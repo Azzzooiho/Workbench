@@ -14,7 +14,7 @@ set -euo pipefail
 REPO="azzzooiho/workbench"
 # The keys in packaging/signing.pub, separated by spaces. A release must be
 # signed with one of them. There is room for two, so a key can be replaced.
-SIGNING_KEYS=""
+SIGNING_KEYS="RWQQpSZP/FH3b0ooZ9ZCIGaVPnT0DGjZCpEtv0o6PlswJ8YMXUea0mQF"
 PORT=""
 WANT=""
 DEB=""
