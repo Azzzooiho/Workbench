@@ -1,6 +1,6 @@
 # Changes
 
-## [Unreleased]
+## [0.2.0] - 2026-12-25
 
 - Notes: speak, write or add photos, for a project or one of its parts. A note that cannot be sent waits on your phone.
 - Search in all notes, also with small spelling mistakes.
