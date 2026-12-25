@@ -41,5 +41,19 @@ Two processor cores, sentences of 8 to 9 seconds spoken by a robotic computer vo
 | Whisper small (int8) | about 1000 MB | 6 to 7 s | all correct |
 | Parakeet TDT 0.6b v3 (int8) | about 835 MB | 2.5 to 3 s | all correct |
 
-French and Dutch had many mistakes with every model, but the computer voice was poor in those languages, so that says little. Test again with the owner's real voice.
+French and Dutch had many mistakes with every model in this first round, but the computer voice was poor in those languages.
+
+The owner speaks French, so French was repeated with four sentences in a more natural computer voice (Piper):
+
+- Everyday words were nearly all right. Workshop words were not: "servo" became "cerveau", "l'essieu avant" became "les cieux avant", "TPU" and "PLA+" were garbled. All three models made this kind of mistake.
+- Parakeet was the best balance: about 0.8 GB for 2.5 to 3 seconds. Whisper small needed about the same memory and 5 to 6 seconds.
+- So: keep the recording, make correcting easy, and keep a list of the owner's own words. A real voice in a real workshop is still untested.
+
+Parakeet's weights are licensed CC BY 4.0, which asks for a credit.
 The program ends after each note, which gives the memory back.
+
+## The owner's answers (December 2026)
+
+Android phone with Tailscale on phone and server. Notes in French. Bambu Studio / Orca. Server with 16 GB of memory.
+For the car: direct drive steering, and the remade rims.
+Bambu's sliced files are said to hold time and filament in `Metadata/slice_info.config`: UNVERIFIED until tried with a real file.
