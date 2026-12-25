@@ -1,0 +1,20 @@
+{
+  "rename": "Rename",
+  "download": "Download",
+  "downloadHint": "One ZIP file with your original 3D files, exactly as you uploaded them. Another Workbench can open it too.",
+  "downloadNow": "Download this project",
+  "archive": "Finished?",
+  "archiveHint": "Archiving moves it off your bench. Everything is kept, and you can open it again at any time.",
+  "archiveNow": "Archive this project",
+  "archived": "{{name}} is archived.",
+  "reopen": "This project is archived",
+  "reopenHint": "Put it back on your bench to continue.",
+  "reopenNow": "Open it again",
+  "reopened": "{{name}} is back on your bench.",
+  "delete": "Delete this project",
+  "deleteHint_one": "This deletes the project with its {{count}} part and its original 3D file. This cannot be undone. Your other projects stay. Download it first if you are not sure.",
+  "deleteHint_other": "This deletes the project with its {{count}} parts and all its original 3D files. This cannot be undone. Your other projects stay. Download it first if you are not sure.",
+  "typeName": "Type {{name}} to continue",
+  "deleteNow": "Delete project forever",
+  "deleted": "{{name}} is deleted."
+}

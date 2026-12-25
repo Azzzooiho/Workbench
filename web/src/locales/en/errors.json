@@ -1,0 +1,23 @@
+{
+  "details": "Technical details",
+  "e_signed_out": "You are signed out. Sign in again to continue.",
+  "e_invalid": "This could not be saved, because one of the values is not possible. Check them, then try again.",
+  "e_not_found": "This is no longer here. It may have been deleted on another device.",
+  "e_not_a_project": "This is not a project downloaded from Workbench, or the file is damaged. To add 3D files, create a project first.",
+  "e_too_large": "This file is too large. One file can be up to 1 GB.",
+  "e_disk_full": "Your server's disk is full, so nothing was saved. Free some space, then try again.",
+  "e_server": "Workbench could not do this. Your earlier work is safe. Try again, and if it keeps happening, restart Workbench on your server.",
+  "e_offline": "Workbench cannot be reached. Check that you are at home or that Tailscale is on, then try again.",
+  "e_page": "Something on this page stopped working. Reload the page. What you saved is safe.",
+  "e_already_set_up": "A password was already chosen. Reload the page to sign in.",
+  "e_not_set_up": "No password was chosen yet. Reload the page to start.",
+  "e_wrong_code": "This setup code is not right. To see it again, type this on your server: sudo workbench setup-code",
+  "e_wrong_password": "This password is not right.",
+  "e_weak_password": "This password is too short. Use at least 10 characters.",
+  "e_too_many": "Too many wrong tries. Wait a minute, then try again.",
+  "e_wrong_name": "The name does not match, so nothing was deleted.",
+  "e_unreadable": "This file could not be read. Check that it opens in your slicer, then export it again.",
+  "e_no_models": "There are no 3D files here. Workbench reads STL, 3MF and STEP files, also inside a ZIP file or a folder.",
+  "e_no_webgl": "This browser cannot show 3D. The list still works. Check that hardware acceleration is on in the browser's settings.",
+  "e_no_slice_info": "No print time or filament was found in this file. Slice first, then export the sliced file from your slicer, or type the numbers in."
+}

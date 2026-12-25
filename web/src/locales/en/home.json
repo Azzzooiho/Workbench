@@ -1,0 +1,18 @@
+{
+  "new": "New project",
+  "name": "Name of the project",
+  "namePlaceholder": "Name, such as Garden gate",
+  "create": "Create project",
+  "openFile": "Open a downloaded project",
+  "opening": "Opening…",
+  "next": "Next",
+  "continue": "Continue building",
+  "printNext": "Print {{name}}",
+  "lastPrinting": "The last pieces are printing",
+  "allPrinted": "Everything is printed",
+  "nothingYet": "Nothing planned yet",
+  "empty": "Your bench is empty",
+  "emptyHint": "Give your first project a name below. That is all it needs.",
+  "archived_one": "{{count}} finished project",
+  "archived_other": "{{count}} finished projects"
+}

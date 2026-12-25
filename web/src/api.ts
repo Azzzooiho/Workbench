@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { Hole } from './model/mesh'
+
+export interface Version {
+  id: number
+  number: number
+  fileId: number
+  fileName: string
+  viewId: number
+  scale: number
+  size: number[]
+  volume: number
+  holes: Hole[]
+  createdAt: number
+}
+export interface Part {
+  id: number
+  name: string
+  material: string
+  color: string
+  quantity: number
+  printing: number
+  printed: number
+  fitted: number
+  hours: number
+  grams: number
+  source: '' | 'typed' | 'sliced'
+  placements: number[][]
+  versions: Version[]
+}
+export interface Project {
+  id: number
+  name: string
+  nextStep: string
+  nextPart: number
+  archivedAt: number
+  updatedAt: number
+  pictures: { light?: number; dark?: number }
+  parts: Part[]
+}
+export interface State {
+  setup: boolean
+  signedIn: boolean
+  version?: string
+}
+export type NewVersion = Omit<Version, 'id' | 'number' | 'fileName' | 'createdAt'>
+export type NewPart = Pick<Part, 'name' | 'material' | 'quantity' | 'placements'> & { versions: NewVersion[] }
+
+/** An error with a code that locales/en/errors.json explains. */
+export class Problem extends Error {
+  constructor(
+    public code: string,
+    public detail = '',
+  ) {
+    super(code)
+  }
+}
+
+export async function call<T = unknown>(method: string, path: string, body?: unknown, raw?: BodyInit): Promise<T> {
+  let r: Response
+  try {
+    r = await fetch(`/api${path}`, {
+      method,
+      body: raw ?? (body === undefined ? null : JSON.stringify(body)),
+      headers: raw || body === undefined ? {} : { 'Content-Type': 'application/json' },
+    })
+  } catch (e) {
+    throw new Problem('offline', String(e))
+  }
+  const v = (await r.json().catch(() => ({}))) as { code?: string; detail?: string }
+  if (!r.ok) {
+    if (r.status === 401) dispatchEvent(new Event('signed-out'))
+    throw new Problem(v.code ?? 'server', v.detail ?? `${r.status}`)
+  }
+  return v as T
+}
+
+export const upload = async (project: number, kind: 'original' | 'view' | 'picture', name: string, data: BodyInit) =>
+  (await call<{ id: number }>('POST', `/projects/${project}/files/${kind}?name=${encodeURIComponent(name)}`, undefined, data)).id
+
+export async function fetchView(id: number): Promise<ArrayBuffer> {
+  const r = await fetch(`/api/files/${id}`).catch((e: unknown) => {
+    throw new Problem('offline', String(e))
+  })
+  if (!r.ok) throw new Problem('server', `view ${id}: ${r.status}`)
+  return r.arrayBuffer()
+}
